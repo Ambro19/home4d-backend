@@ -1,0 +1,6 @@
+import {FastifyInstance} from 'fastify';
+import {query} from '../db/pool.js';
+import {requireAuth} from '../middleware/auth.js';
+import {timelineCreateSchema} from '../utils/validate.js';
+import {listTimelines,getTimelineWithEffects} from '../services/timelineService.js';
+export async function timelinesRoutes(app:FastifyInstance){app.get('/',async(req)=>{const q=(req.query as any)?.movieId;return listTimelines(q);});app.get('/:id',async(req,reply)=>{const t=await getTimelineWithEffects((req.params as any).id);if(!t)return reply.code(404).send({error:'Timeline not found'});return t;});app.post('/',{preHandler:requireAuth},async(req,reply)=>{const p=timelineCreateSchema.parse(req.body);const user=(req.user as any);const rows=await query(`INSERT INTO timelines(movie_id,title,creator_id,is_public) VALUES($1,$2,$3,$4) RETURNING id`,[p.movieId||null,p.title,user.sub,p.isPublic]);const id=rows[0].id;for(const e of p.effects){await query(`INSERT INTO effects(timeline_id,type,start_time_ms,duration_ms,intensity,device_type,label) VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,e.type,e.startTimeMs,e.durationMs,e.intensity,e.deviceType,e.label||null]);}return reply.code(201).send(await getTimelineWithEffects(id));});}

@@ -1,0 +1,6 @@
+import {FastifyInstance} from 'fastify';
+import bcrypt from 'bcryptjs';
+import {z} from 'zod';
+import {query} from '../db/pool.js';
+const body=z.object({email:z.string().email(),password:z.string().min(8),displayName:z.string().optional()});
+export async function authRoutes(app:FastifyInstance){app.post('/register',async(req,reply)=>{const p=body.parse(req.body);const hash=await bcrypt.hash(p.password,10);const rows=await query(`INSERT INTO users(email,password_hash,display_name) VALUES($1,$2,$3) RETURNING id,email,display_name`,[p.email,hash,p.displayName||null]).catch(()=>[]);if(!rows[0])return reply.code(409).send({error:'Email already exists'});const token=app.jwt.sign({sub:rows[0].id,email:rows[0].email});return {user:rows[0],token};});app.post('/login',async(req,reply)=>{const p=body.parse(req.body);const rows=await query(`SELECT * FROM users WHERE email=$1`,[p.email]);if(!rows[0])return reply.code(401).send({error:'Invalid credentials'});const ok=await bcrypt.compare(p.password,rows[0].password_hash);if(!ok)return reply.code(401).send({error:'Invalid credentials'});const token=app.jwt.sign({sub:rows[0].id,email:rows[0].email});return {user:{id:rows[0].id,email:rows[0].email,display_name:rows[0].display_name},token};});}

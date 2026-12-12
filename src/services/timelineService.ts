@@ -1,0 +1,3 @@
+import {query} from '../db/pool.js';
+export async function listTimelines(movieId?:string){const rows=await query(movieId?`SELECT * FROM timelines WHERE movie_id=$1 ORDER BY downloads DESC`:`SELECT * FROM timelines ORDER BY downloads DESC`,movieId?[movieId]:[]);return rows;}
+export async function getTimelineWithEffects(id:string){const t=await query(`SELECT * FROM timelines WHERE id=$1`,[id]);if(!t[0])return null;const effects=await query(`SELECT id,timeline_id AS "timelineId",type,start_time_ms AS "startTimeMs",duration_ms AS "durationMs",intensity,device_type AS "deviceType",label FROM effects WHERE timeline_id=$1 ORDER BY start_time_ms ASC`,[id]);return {...t[0],effects};}

@@ -1,0 +1,10 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE TABLE IF NOT EXISTS users(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,display_name TEXT,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS movies(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title TEXT NOT NULL,genre TEXT,duration_ms INT NOT NULL,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS rooms(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),user_id UUID REFERENCES users(id) ON DELETE CASCADE,name TEXT NOT NULL DEFAULT 'Living Room',calibration_delay_ms INT NOT NULL DEFAULT 400,fan_power INT NOT NULL DEFAULT 80,water_enabled BOOLEAN DEFAULT false,strobe_enabled BOOLEAN DEFAULT false,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS devices(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),room_id UUID REFERENCES rooms(id) ON DELETE CASCADE,type TEXT NOT NULL,provider TEXT NOT NULL,name TEXT NOT NULL,external_id TEXT,is_connected BOOLEAN DEFAULT false,capabilities JSONB DEFAULT '[]',last_tested_at TIMESTAMPTZ);
+CREATE TABLE IF NOT EXISTS timelines(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),movie_id UUID REFERENCES movies(id),title TEXT NOT NULL,creator_id UUID REFERENCES users(id),is_public BOOLEAN DEFAULT false,rating NUMERIC DEFAULT 0,downloads INT DEFAULT 0,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS effects(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),timeline_id UUID REFERENCES timelines(id) ON DELETE CASCADE,type TEXT NOT NULL,start_time_ms INT NOT NULL,duration_ms INT NOT NULL,intensity INT NOT NULL CHECK(intensity BETWEEN 0 AND 100),device_type TEXT NOT NULL,label TEXT);
+CREATE INDEX IF NOT EXISTS idx_effects_timeline_start ON effects(timeline_id,start_time_ms);
+CREATE INDEX IF NOT EXISTS idx_timelines_movie ON timelines(movie_id);
+CREATE INDEX IF NOT EXISTS idx_rooms_user ON rooms(user_id);

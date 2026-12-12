@@ -1,0 +1,4 @@
+import {z} from 'zod';
+export const effectSchema=z.object({type:z.enum(['wind','light','bass','mist','strobe']),startTimeMs:z.number().int().min(0),durationMs:z.number().int().min(100).max(60000),intensity:z.number().int().min(0).max(100),deviceType:z.enum(['fan','lights','speaker','controller','mister']),label:z.string().optional()});
+export const timelineCreateSchema=z.object({movieId:z.string().uuid().optional(),title:z.string().min(1).max(200),isPublic:z.boolean().default(false),effects:z.array(effectSchema).max(2000)});
+export const roomCreateSchema=z.object({name:z.string().min(1).max(100),calibrationDelayMs:z.number().int().min(0).max(2000),fanPower:z.number().int().min(0).max(100),waterEnabled:z.boolean().default(false),strobeEnabled:z.boolean().default(false),devices:z.array(z.object({type:z.string(),provider:z.string(),name:z.string(),externalId:z.string().optional(),isConnected:z.boolean().default(false)})).optional()});
